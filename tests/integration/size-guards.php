@@ -75,7 +75,10 @@ function write_overlay( $path ) {
 }
 
 /**
- * Fotoähnliches JPG mit Verlauf und Rauschen.
+ * Fotoähnliches JPG: weiche Farbflächen ohne Pixelrauschen.
+ *
+ * Pixelrauschen spart als WebP je nach libwebp-Version mal 5 %, mal 30 %. Weiche Flächen sparen
+ * auf allen Encodern deutlich mehr als die Mindestersparnis, so prüft der Test nur die Größenlogik.
  *
  * @param string $path Ziel.
  * @return void
@@ -83,14 +86,16 @@ function write_overlay( $path ) {
 function write_photo( $path ) {
 	$image = imagecreatetruecolor( 1600, 1200 );
 	mt_srand( 42 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rand_seeding_mt_srand -- Feste Testdaten, gleiches Bild bei jedem Lauf.
-	for ( $y = 0; $y < 1200; $y += 2 ) {
-		for ( $x = 0; $x < 1600; $x += 2 ) {
-			$noise = mt_rand( 0, 40 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.rand_mt_rand -- Feste Testdaten.
-			$color = imagecolorallocate( $image, min( 255, (int) ( $x / 8 ) + $noise ), min( 255, (int) ( $y / 6 ) + $noise ), min( 255, 120 + $noise ) );
-			imagefilledrectangle( $image, $x, $y, $x + 1, $y + 1, $color );
-		}
+	for ( $i = 0; $i < 60; $i++ ) {
+		// phpcs:disable WordPress.WP.AlternativeFunctions.rand_mt_rand -- Feste Testdaten.
+		$color = imagecolorallocate( $image, mt_rand( 0, 255 ), mt_rand( 0, 255 ), mt_rand( 0, 255 ) );
+		imagefilledellipse( $image, mt_rand( 0, 1600 ), mt_rand( 0, 1200 ), mt_rand( 80, 600 ), mt_rand( 80, 600 ), $color );
+		// phpcs:enable WordPress.WP.AlternativeFunctions.rand_mt_rand
 	}
-	imagejpeg( $image, $path, 85 );
+	for ( $i = 0; $i < 3; $i++ ) {
+		imagefilter( $image, IMG_FILTER_GAUSSIAN_BLUR );
+	}
+	imagejpeg( $image, $path, 92 );
 	imagedestroy( $image );
 }
 
@@ -242,7 +247,7 @@ function main() {
 	check( 'image/webp' === get_post_mime_type( $photo ), 'Foto ist jetzt WebP' );
 	check( $row && 'done' === $row['status'], 'Foto umgewandelt (Status ' . ( $row ? $row['status'] : '-' ) . ')' );
 	check( $row && (int) $row['bytes_before'] === $existing, sprintf( 'Bytes vorher nur vorhandene Dateien (%d = %d)', $row ? $row['bytes_before'] : 0, $existing ) );
-	check( $row && (int) $row['bytes_after'] < (int) $row['bytes_before'], sprintf( 'Bytes nachher kleiner (%d < %d)', $row ? $row['bytes_after'] : 0, $row ? $row['bytes_before'] : 0 ) );
+	check( $row && (int) $row['bytes_after'] > 0 && (int) $row['bytes_after'] < (int) $row['bytes_before'], sprintf( 'Bytes nachher kleiner (%d < %d)', $row ? $row['bytes_after'] : 0, $row ? $row['bytes_before'] : 0 ) );
 	check( $row && false !== strpos( (string) $row['message'], 'neu erzeugt' ), 'Meldung nennt die neu erzeugte Größe: ' . ( $row ? $row['message'] : '' ) );
 
 	$job = Job::start( 'rollback', Job::targets( 'rollback' ) );
