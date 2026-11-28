@@ -115,4 +115,58 @@ class Estimator_Test extends TestCase {
 		$this->assertFalse( Estimator::would_skip( 0.9, 10 ) );
 		$this->assertFalse( Estimator::would_skip( 0.3, 10 ) );
 	}
+
+	/**
+	 * Overlay wie bei Wieser Raum: 1920 × 1518, PNG 14.824 Byte, WebP 188 Byte, wird übersprungen.
+	 * Fotos und Bilder, die schon vorher unter der Schwelle lagen, nicht.
+	 */
+	public function test_loses_lcp() {
+		$this->assertTrue( Estimator::loses_lcp( 14824, 188, 1920, 1518 ) );
+		$this->assertFalse( Estimator::loses_lcp( 524070, 234184, 2560, 1920 ) );
+		$this->assertFalse( Estimator::loses_lcp( 1200, 100, 1920, 1518 ) );
+		$this->assertFalse( Estimator::loses_lcp( 0, 0, 0, 0 ) );
+		// Kleines Icon und flaches Logo unter einer Megapixel: wird umgewandelt.
+		$this->assertFalse( Estimator::loses_lcp( 5000, 2000, 64, 64 ) );
+		$this->assertFalse( Estimator::loses_lcp( 3000, 900, 900, 300 ) );
+	}
+
+	/**
+	 * Wie bei Schlingrippe: neu erzeugte Größen zählen nicht, vorhandene werden verglichen.
+	 */
+	public function test_compare_sizes() {
+		$old = array(
+			'a.jpg'          => 147982,
+			'a-1024x768.jpg' => 88448,
+			'a-768x576.jpg'  => 52705,
+		);
+		$map = array(
+			'a.jpg'          => 'a.webp',
+			'a-1024x768.jpg' => 'a-1024x768.webp',
+			'a-768x576.jpg'  => 'a-768x576.webp',
+			'a-300x300.jpg'  => 'a-300x300.webp',
+		);
+		$new = array(
+			'a.webp'          => 64576,
+			'a-1024x768.webp' => 44510,
+			'a-768x576.webp'  => 28238,
+			'a-300x300.webp'  => 7806,
+			'a-1200x500.webp' => 40018,
+		);
+
+		$result = Estimator::compare_sizes( $old, $map, $new );
+
+		$this->assertSame( 289135, $result['before'] );
+		$this->assertSame( 137324, $result['after'] );
+		$this->assertSame( 2, $result['extra_count'] );
+		$this->assertSame( 47824, $result['extra_bytes'] );
+	}
+
+	/**
+	 * Hinweis auf zu große Bilder ab 2 MB oder 2560 px.
+	 */
+	public function test_oversized() {
+		$this->assertTrue( Estimator::oversized( 17904920, 6000, 4000 ) );
+		$this->assertTrue( Estimator::oversized( 500000, 4000, 3000 ) );
+		$this->assertFalse( Estimator::oversized( 500000, 2560, 1707 ) );
+	}
 }

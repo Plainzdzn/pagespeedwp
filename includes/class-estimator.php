@@ -172,4 +172,113 @@ final class Estimator {
 	public static function would_skip( $ratio, $min_savings ) {
 		return $ratio > ( 1 - $min_savings / 100 );
 	}
+
+	/**
+	 * Unter diesem Wert (Bits je angezeigtem Pixel) wertet Chrome ein Bild nicht als größtes Element (LCP).
+	 */
+	const LCP_MIN_BPP = 0.05;
+
+	/**
+	 * Angezeigte Flächen, für die geprüft wird: Mobil-Ansicht (412 × 915) und Desktop (1920 × 1080).
+	 */
+	const LCP_VIEWPORTS = array( 376980, 2073600 );
+
+	/**
+	 * Nur Bilder ab dieser Pixelfläche (Hintergründe, Overlays). Logos und Grafiken sind kleiner und werden umgewandelt.
+	 */
+	const LCP_MIN_PIXELS = 1000000;
+
+	/**
+	 * Würde das Bild als WebP so wenig Inhalt je Pixel haben, dass Chrome es nicht mehr als größtes
+	 * Element wertet, obwohl es das vorher tat?
+	 *
+	 * Fast durchsichtige Overlays werden als WebP winzig. Chrome wertet dann ein anderes, später
+	 * sichtbares Element als LCP, und der Wert wird schlechter (Wieser Raum, 28.11.2026: Overlay
+	 * 14.824 → 188 Byte, mobil 82 → 72). Geprüft wird für Mobil und Desktop, angezeigt wird höchstens
+	 * die eigene Pixelfläche. Nur große Bilder ab einer Megapixel, flache Logos bleiben umwandelbar.
+	 *
+	 * @param int $old_bytes Bytes der Quelle.
+	 * @param int $new_bytes Bytes des WebP.
+	 * @param int $width     Breite der Quelle in Pixeln.
+	 * @param int $height    Höhe der Quelle in Pixeln.
+	 * @return bool
+	 */
+	public static function loses_lcp( $old_bytes, $new_bytes, $width, $height ) {
+		$pixels = (int) $width * (int) $height;
+		if ( $pixels < self::LCP_MIN_PIXELS || $old_bytes <= 0 ) {
+			return false;
+		}
+
+		foreach ( self::LCP_VIEWPORTS as $viewport ) {
+			$area = min( $pixels, $viewport );
+			if ( $old_bytes * 8 / $area >= self::LCP_MIN_BPP && $new_bytes * 8 / $area < self::LCP_MIN_BPP ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Vergleicht nur Größen, die vorher als Datei existierten, mit ihrer neuen Fassung.
+	 *
+	 * Größen, die in den Metadaten standen, deren Datei aber fehlte, erzeugt WordPress neu. Sie zählen
+	 * nicht zur Ersparnis, sonst erschiene die Umwandlung größer, als sie für Besucher ist
+	 * (Schlingrippe, 28.11.2026: alle 48 vorhandenen Größen kleiner, Summe trotzdem gestiegen).
+	 *
+	 * @param array<string, int>    $old_sizes Alter Pfad => Bytes, nur vorhandene Dateien.
+	 * @param array<string, string> $map       Alter Pfad => neuer Pfad.
+	 * @param array<string, int>    $new_sizes Neuer Pfad => Bytes, nur vorhandene Dateien.
+	 * @return array{before: int, after: int, extra_count: int, extra_bytes: int}
+	 */
+	public static function compare_sizes( array $old_sizes, array $map, array $new_sizes ) {
+		$before  = 0;
+		$targets = array();
+
+		foreach ( $old_sizes as $old => $bytes ) {
+			if ( ! isset( $map[ $old ] ) || ! isset( $new_sizes[ $map[ $old ] ] ) ) {
+				continue;
+			}
+			$before                 += (int) $bytes;
+			$targets[ $map[ $old ] ] = true;
+		}
+
+		$after       = 0;
+		$extra_count = 0;
+		$extra_bytes = 0;
+
+		foreach ( $new_sizes as $new => $bytes ) {
+			if ( isset( $targets[ $new ] ) ) {
+				$after += (int) $bytes;
+			} else {
+				++$extra_count;
+				$extra_bytes += (int) $bytes;
+			}
+		}
+
+		return array(
+			'before'      => $before,
+			'after'       => $after,
+			'extra_count' => $extra_count,
+			'extra_bytes' => $extra_bytes,
+		);
+	}
+
+	/**
+	 * Ab dieser Dateigröße oder Kantenlänge gibt es einen Hinweis auf zu große Bilder.
+	 */
+	const OVERSIZED_BYTES = 2097152;
+	const OVERSIZED_EDGE  = 2560;
+
+	/**
+	 * Ist die Hauptdatei so groß, dass eine kleinere Bildgröße mehr brächte als das Format?
+	 *
+	 * @param int $bytes  Bytes der Hauptdatei.
+	 * @param int $width  Breite.
+	 * @param int $height Höhe.
+	 * @return bool
+	 */
+	public static function oversized( $bytes, $width, $height ) {
+		return $bytes > self::OVERSIZED_BYTES || max( (int) $width, (int) $height ) > self::OVERSIZED_EDGE;
+	}
 }
