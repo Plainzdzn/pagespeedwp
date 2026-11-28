@@ -89,6 +89,12 @@ Manche Cache- und Optimierungs-Plugins laden alle Bilder verzögert, auch das Lo
 - Ab 1.2.1 setzt der Fix kein `loading="eager"` mehr an Bilder, die kein `loading`-Attribut hatten. WordPress und Elementor zählen ein Bild mit gesetztem `loading`-Attribut nicht zu den ersten Bildern, die nicht verzögert werden. Mit 1.2.0 verlor dadurch ein anderes Bild weiter unten sein `loading="lazy"`. Eine Fix-Datei aus 1.2.0 wirkt weiter, „Neu einschalten“ schreibt sie in der heutigen Form.
 - Danach den Server-Cache leeren (Raidboxes: im Dashboard).
 
+## Schutz für Overlays und ehrliche Ersparnis (ab 1.2.2)
+
+- Fast leere Bilder ab einer Megapixel (z. B. durchsichtige Overlays über einem Foto) bleiben unverändert, wenn sie als WebP so klein würden, dass Chrome sie nicht mehr als größtes Element wertet. Sonst kann der mobile Wert sinken (Wieser Raum, 82 → 72).
+- Die Ersparnis zählt nur Größen, die vorher als Datei da waren. Größen, die WordPress neu erzeugt, weil ihre Datei fehlte, stehen in der Meldung und zählen nicht mit. Wird die Summe der vorhandenen Größen nicht kleiner, bleibt das Bild im Original.
+- Bei sehr großen Hauptdateien (über 2 MB oder 2560 px) steht ein Hinweis in der Meldung: Eine kleinere Bildgröße auf der Seite bringt dort mehr als das Format.
+
 ## Rückgängig
 
 Unter **Rückgängig** lassen sich alle Bilder oder einzelne zurücksetzen: Datei, Metadaten und Verweise wie vorher, die WebP-Dateien werden gelöscht, die IDs bleiben. Das geht, solange die Originale existieren und das Plugin installiert ist. Mit dem Löschen des Plugins verschwindet das Protokoll, danach ist kein Rückgängig mehr möglich.

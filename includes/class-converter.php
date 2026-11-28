@@ -113,7 +113,18 @@ final class Converter {
 			return self::finish( $row, 'error', $encoded->get_error_message() );
 		}
 
-		$ratio = $encoded['bytes'] / max( 1, (int) filesize( $source ) );
+		$source_bytes = (int) filesize( $source );
+		$source_size  = function_exists( 'wp_getimagesize' ) ? wp_getimagesize( $source ) : false;
+
+		// Fast leere Bilder (Overlays) nicht so klein machen, dass Chrome sie nicht mehr als größtes Element wertet.
+		if ( is_array( $source_size ) && Estimator::loses_lcp( $source_bytes, (int) $encoded['bytes'], (int) $source_size[0], (int) $source_size[1] ) ) {
+			self::delete_new_file( $encoded['path'], $old_files );
+			$reason = __( 'Fast leeres Bild (z. B. Overlay). Als WebP würde Chrome es nicht mehr als größtes Element werten, der Wert der Seite könnte sinken. Bild bleibt unverändert.', 'akuma-webp-umwandler' );
+			Aliases::abort( $followers, 'skipped', $reason, false );
+			return self::finish( $row, 'skipped', $reason );
+		}
+
+		$ratio = $encoded['bytes'] / max( 1, $source_bytes );
 		if ( Estimator::would_skip( $ratio, (int) $settings['min_savings'] ) ) {
 			self::delete_new_file( $encoded['path'], $old_files );
 			$saving = (int) round( ( 1 - $ratio ) * 100 );
@@ -154,15 +165,52 @@ final class Converter {
 			return self::finish( $row, 'error', $reason );
 		}
 
+		// Ersparnis nur über Größen, die vorher als Datei da waren. Neu erzeugte Größen zählen nicht mit.
+		$sizes = Estimator::compare_sizes( self::sizes_of( $old_files ), $mapping['map'], self::sizes_of( $new_files ) );
+		if ( $sizes['before'] > 0 && Estimator::would_skip( $sizes['after'] / $sizes['before'], (int) $settings['min_savings'] ) ) {
+			Rollback::restore_attachment( array_merge( $row, array( 'new_files' => $new_files ) ) );
+			$saving = (int) round( 100 * ( 1 - $sizes['after'] / $sizes['before'] ) );
+			$reason = $saving > 0
+				/* translators: 1: Ersparnis in Prozent, 2: Mindestersparnis in Prozent. */
+				? sprintf( __( 'Über alle vorhandenen Größen nur %1$s %% kleiner, Mindestersparnis %2$s %%. Bild bleibt unverändert.', 'akuma-webp-umwandler' ), $saving, (int) $settings['min_savings'] )
+				: __( 'Über alle vorhandenen Größen als WebP nicht kleiner. Bild bleibt unverändert.', 'akuma-webp-umwandler' );
+			Aliases::abort( $followers, 'skipped', $reason, true );
+			return self::finish( $row, 'skipped', $reason );
+		}
+
 		$message = self::encoding_message( $encoded );
-		$update  = array(
-			'status'      => 'converted',
-			'new_file'    => (string) get_post_meta( $attachment_id, '_wp_attached_file', true ),
-			'new_files'   => $new_files,
-			'new_hashes'  => Attachment_Files::fingerprints( $new_files ),
-			'url_map'     => $mapping['map'],
-			'bytes_after' => Attachment_Files::measure( $new_files )['bytes'],
-			'message'     => $message,
+
+		if ( $sizes['extra_count'] > 0 ) {
+			$message .= ' ' . sprintf(
+				/* translators: 1: Anzahl, 2: Größe. */
+				_n( '%1$s Größe neu erzeugt (%2$s), vorher fehlte die Datei. Zählt nicht zur Ersparnis.', '%1$s Größen neu erzeugt (%2$s), vorher fehlten die Dateien. Zählen nicht zur Ersparnis.', $sizes['extra_count'], 'akuma-webp-umwandler' ),
+				Format::number( $sizes['extra_count'] ),
+				Format::bytes( $sizes['extra_bytes'] )
+			);
+		}
+
+		$full_bytes = isset( $old_files['full'] ) && is_file( Attachment_Files::path( $old_files['full'] ) ) ? (int) filesize( Attachment_Files::path( $old_files['full'] ) ) : 0;
+		$full_w     = isset( $meta['width'] ) ? (int) $meta['width'] : 0;
+		$full_h     = isset( $meta['height'] ) ? (int) $meta['height'] : 0;
+		if ( Estimator::oversized( $full_bytes, $full_w, $full_h ) ) {
+			$message .= ' ' . sprintf(
+				/* translators: 1: Dateigröße, 2: Breite, 3: Höhe. */
+				__( 'Hinweis: sehr großes Bild (%1$s, %2$s × %3$s px). Eine kleinere Bildgröße auf der Seite bringt hier mehr als das Format.', 'akuma-webp-umwandler' ),
+				Format::bytes( $full_bytes ),
+				Format::number( $full_w ),
+				Format::number( $full_h )
+			);
+		}
+
+		$update = array(
+			'status'       => 'converted',
+			'new_file'     => (string) get_post_meta( $attachment_id, '_wp_attached_file', true ),
+			'new_files'    => $new_files,
+			'new_hashes'   => Attachment_Files::fingerprints( $new_files ),
+			'url_map'      => $mapping['map'],
+			'bytes_before' => $sizes['before'],
+			'bytes_after'  => $sizes['after'],
+			'message'      => $message,
 		);
 		Log_Table::update( $row['id'], $update );
 		$row = array_merge( $row, $update );
@@ -170,6 +218,26 @@ final class Converter {
 		Aliases::follow( $row, $followers );
 
 		return $row;
+	}
+
+	/**
+	 * Größe je vorhandener Datei. Doppelte Pfade zählen einmal, fehlende Dateien fehlen.
+	 *
+	 * @param array<string, string> $files Größenname => relativer Pfad.
+	 * @return array<string, int> Relativer Pfad => Bytes.
+	 */
+	private static function sizes_of( array $files ) {
+		$sizes = array();
+
+		foreach ( array_unique( array_values( $files ) ) as $relative ) {
+			$path = Attachment_Files::path( $relative );
+			if ( is_file( $path ) ) {
+				clearstatcache( true, $path );
+				$sizes[ $relative ] = (int) filesize( $path );
+			}
+		}
+
+		return $sizes;
 	}
 
 	/**

@@ -14,6 +14,22 @@ Nach jeder Arbeitssitzung oben einen neuen Eintrag anlegen, **neueste zuerst**. 
 
 ---
 
+## 2026-11-28 17:00 – 1.2.2 Entwicklungsfassung: Overlay-Schutz, Ersparnis über vorhandene Größen (Claude Code)
+
+**Stand:** Entwurfs-PR #6, nicht gemergt, nicht veröffentlicht. Felix 16:32: „1.2.2 bauen“, parallel als Entwicklungsfassung mit Demo-Prüfung, Live-Piloten laufen weiter mit 1.2.1.
+
+**Erledigt:** ADR-042. `Estimator::loses_lcp()`, `compare_sizes()`, `oversized()`; `Converter` prüft Overlay vor der Mindestersparnis, vergleicht nach dem Umstellen nur vorhandene Größen, stellt sonst zurück, ergänzt Meldungen. Version 1.2.2, POT neu, README, Integrationstest `size-guards.php` (auch in CI und `integration-sqlite.sh`).
+
+**Entscheidungen:** Overlay-Regel nur ab einer Megapixel, sonst hätte sie flache Logos (Testbild 900 × 300) übersprungen. Keine Schemaänderung, neue Angaben stehen in der Meldung. CSV-Spalten unverändert, damit vorhandene Auswertungen weiterlaufen.
+
+**Offen / Nächster Schritt:** Demo-Abnahme durch Codex auf Kinberger #299754 (b107rud.myrdbx.io). Noch nicht umgesetzt aus der Liste vom 28.11.: Bilder außerhalb der Mediathek melden, Cache-Hinweis nach dem Lauf, Serverauslieferung (`image/webp`, automatische WebP-Auslieferung des Hosts) in der Systemprüfung. Wieser-Overlay (ID 27) live: Entscheidung bei Felix.
+
+**Fragen an Felix:** Freigabe von 1.2.2 nach der Demo-Abnahme?
+
+**Getestet:** PHPUnit 113 Tests grün (PHP 8.3), PHPCS ohne Fehler und Warnungen, alle neun Integrationstests auf WordPress mit SQLite und Imagick grün.
+
+---
+
 ## 2026-11-26 21:50 – 1.2.1: Kopfzeilen-Fix ohne Nebenwirkung auf andere Bilder, Serie 5 (Claude Code)
 
 **Stand:** Entwurfs-PR #6, nicht gemergt, nicht veröffentlicht. Build **1.2.1 aus `bad5309`**, ZIP-SHA-256 `eb85942174c7ae24b0513b48b2a27abd772977cda120e3af71891f6028561edb`. Danach nur Doku (`fe04340` ADR-041, dieser Eintrag) und eine Ausrichtung im Integrationstest, die PHPCS in der CI bemängelt hat (Tests sind nicht im ZIP). CI für `0927c00` grün.

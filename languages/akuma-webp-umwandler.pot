@@ -2,14 +2,14 @@
 # This file is distributed under the same license as the WebP-Umwandler plugin.
 msgid ""
 msgstr ""
-"Project-Id-Version: WebP-Umwandler 1.2.1\n"
+"Project-Id-Version: WebP-Umwandler 1.2.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/pagespeedwp\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-26T20:06:36+00:00\n"
+"POT-Creation-Date: 2026-11-28T15:42:02+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: akuma-webp-umwandler\n"
@@ -567,53 +567,81 @@ msgstr ""
 msgid "Die Originaldatei fehlt auf dem Server."
 msgstr ""
 
-#. translators: 1: Ersparnis in Prozent, 2: Mindestersparnis in Prozent.
 #: includes/class-converter.php:122
+msgid "Fast leeres Bild (z. B. Overlay). Als WebP würde Chrome es nicht mehr als größtes Element werten, der Wert der Seite könnte sinken. Bild bleibt unverändert."
+msgstr ""
+
+#. translators: 1: Ersparnis in Prozent, 2: Mindestersparnis in Prozent.
+#: includes/class-converter.php:133
 #, php-format
 msgid "Nur %1$s %% kleiner, Mindestersparnis %2$s %%. Bild bleibt unverändert."
 msgstr ""
 
-#: includes/class-converter.php:123
+#: includes/class-converter.php:134
 msgid "Als WebP nicht kleiner. Bild bleibt unverändert."
 msgstr ""
 
 #. translators: %s: Liste von Größennamen.
-#: includes/class-converter.php:152
+#: includes/class-converter.php:163
 #, php-format
 msgid "Diese Größen ließen sich nicht als WebP erzeugen: %s. Bild bleibt im Original."
 msgstr ""
 
-#: includes/class-converter.php:183
+#. translators: 1: Ersparnis in Prozent, 2: Mindestersparnis in Prozent.
+#: includes/class-converter.php:175
+#, php-format
+msgid "Über alle vorhandenen Größen nur %1$s %% kleiner, Mindestersparnis %2$s %%. Bild bleibt unverändert."
+msgstr ""
+
+#: includes/class-converter.php:176
+msgid "Über alle vorhandenen Größen als WebP nicht kleiner. Bild bleibt unverändert."
+msgstr ""
+
+#. translators: 1: Anzahl, 2: Größe.
+#: includes/class-converter.php:186
+#, php-format
+msgid "%1$s Größe neu erzeugt (%2$s), vorher fehlte die Datei. Zählt nicht zur Ersparnis."
+msgid_plural "%1$s Größen neu erzeugt (%2$s), vorher fehlten die Dateien. Zählen nicht zur Ersparnis."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: Dateigröße, 2: Breite, 3: Höhe.
+#: includes/class-converter.php:198
+#, php-format
+msgid "Hinweis: sehr großes Bild (%1$s, %2$s × %3$s px). Eine kleinere Bildgröße auf der Seite bringt hier mehr als das Format."
+msgstr ""
+
+#: includes/class-converter.php:251
 msgid "verlustfrei"
 msgstr ""
 
-#: includes/class-converter.php:184
+#: includes/class-converter.php:252
 msgid "verlustbehaftet mit verlustfreiem Alphakanal"
 msgstr ""
 
-#: includes/class-converter.php:185
+#: includes/class-converter.php:253
 msgid "verlustbehaftet"
 msgstr ""
 
 #. translators: 1: verlustfrei oder verlustbehaftet, 2: Qualität, 3: Imagick oder GD.
-#: includes/class-converter.php:191
+#: includes/class-converter.php:259
 #, php-format
 msgid "WebP %1$s, Qualität %2$d, %3$s."
 msgstr ""
 
-#: includes/class-converter.php:198
+#: includes/class-converter.php:266
 msgid "PNG mit Alphakanal, aber ohne durchsichtige Pixel."
 msgstr ""
 
-#: includes/class-converter.php:202
+#: includes/class-converter.php:270
 msgid "Verlustbehaftet wäre nicht mindestens halb so groß gewesen."
 msgstr ""
 
-#: includes/class-converter.php:228
+#: includes/class-converter.php:296
 msgid "Der Datei-Pointer konnte nicht umgestellt werden."
 msgstr ""
 
-#: includes/class-converter.php:240
+#: includes/class-converter.php:308
 msgid "Die Metadaten des WebP-Bildes konnten nicht erzeugt werden."
 msgstr ""
 
