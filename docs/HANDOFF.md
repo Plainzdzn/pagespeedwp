@@ -16,7 +16,7 @@ Nach jeder Arbeitssitzung oben einen neuen Eintrag anlegen, **neueste zuerst**. 
 
 ## 2026-11-28 17:00 – 1.2.2 Entwicklungsfassung: Overlay-Schutz, Ersparnis über vorhandene Größen (Claude Code)
 
-**Stand:** Entwurfs-PR #6, nicht gemergt, nicht veröffentlicht. Felix 16:32: „1.2.2 bauen“, parallel als Entwicklungsfassung mit Demo-Prüfung, Live-Piloten laufen weiter mit 1.2.1.
+**Stand:** Entwurfs-PR #6, nicht gemergt, nicht veröffentlicht. Auftrag 16:32 (über Codex weitergegeben): 1.2.2 parallel als Entwicklungsfassung mit Demo-Prüfung bauen, Live-Piloten laufen weiter mit 1.2.1. „1.2.2 bauen“ ist kein Zitat von Felix, sondern Claudes vorgeschlagene Kurzform, die Codex auf Felix’ Frage nach einer besseren Pluginversion (16:30) aufgegriffen hat. Für die Demo-Abnahme gilt das Paket aus Commit 8455a6b20758356d6e1bd2e0eef636936f70f6b4 (SHA-256 der ZIP 066b6c2f0046ca7cba1e8952e44a6073146553962d3763e7433a1442c6c133e9); diese Korrektur ändert nur die Doku.
 
 **Erledigt:** ADR-042. `Estimator::loses_lcp()`, `compare_sizes()`, `oversized()`; `Converter` prüft Overlay vor der Mindestersparnis, vergleicht nach dem Umstellen nur vorhandene Größen, stellt sonst zurück, ergänzt Meldungen. Version 1.2.2, POT neu, README, Integrationstest `size-guards.php` (auch in CI und `integration-sqlite.sh`).
 
